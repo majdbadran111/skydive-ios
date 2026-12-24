@@ -1,0 +1,39 @@
+name: Build Skydive IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          brew install xcodegen ripgrep
+          if ! command -v rustup >/dev/null; then
+            brew install rustup
+          fi
+
+      - name: Configure
+        run: |
+          cp Config/Local.xcconfig.example Config/Local.xcconfig
+          xcodebuild -version
+
+      - name: Build IPA
+        run: bash Scripts/build-macos.sh
+
+      - name: Upload IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Skydive-Unsigned
+          path: .build/cell-use-demo-unsigned.ipa
+          if-no-files-found: error
